@@ -105,6 +105,9 @@ def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
             'socket_timeout': 1
         }
         
+        if sentinel_user:
+            sentinel_kwargs['user']: sentinel_user
+
         if sentinel_use_ssl:
             cert_reqs_map = {
                 'none': ssl.CERT_NONE,
