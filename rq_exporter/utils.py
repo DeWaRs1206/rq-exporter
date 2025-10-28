@@ -11,7 +11,7 @@ from rq.job import JobStatus
 
 
 def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
-                         sentinel_port='26379', sentinel_master=None,
+                         sentinel_port='26379', sentinel_master=None, user_name=None,
                          password=None, password_file=None, url=None,
                          use_ssl=False, ssl_cert_reqs='required',
                          ssl_ca_certs=None, ssl_certfile=None, ssl_keyfile=None,

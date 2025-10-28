@@ -144,6 +144,16 @@ def parse_args():
     )
 
     parser.add_argument(
+        '--redis-username',
+        dest = 'redis_username',
+        type = str,
+        default = config.REDIS_USERNAME,
+        metavar = 'USERNAME',
+        required = False,
+        help = f'Redis server username (Default: {config.DEFAULT_REDIS_USERNAME})'
+    )
+
+    parser.add_argument(
         '--redis-pass',
         dest = 'redis_pass',
         type = str,
@@ -367,6 +377,7 @@ def main():
             sentinel=args.sentinel_host,
             sentinel_port=args.sentinel_port,
             sentinel_master=args.sentinel_master,
+            username=args.redis_username
             password=args.redis_pass,
             password_file=args.redis_pass_file,
             use_ssl=args.redis_ssl,
