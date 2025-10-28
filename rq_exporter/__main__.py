@@ -379,7 +379,7 @@ def main():
             sentinel_ssl_ca_certs=args.sentinel_ssl_ca_certs,
             sentinel_ssl_certfile=args.sentinel_ssl_certfile,
             sentinel_ssl_keyfile=args.sentinel_ssl_keyfile,
-            sentinel_user=args.sentinel_username,
+            sentinel_username=args.sentinel_username,
             sentinel_password=args.sentinel_pass,
             sentinel_password_file=args.sentinel_pass_file,
         )
