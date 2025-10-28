@@ -134,6 +134,8 @@ def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
             'db': db,
             'socket_timeout': 1
         }
+        if username:
+            master_kwargs['username'] = user_name
         master_kwargs.update(ssl_params)
         
         return sentinel_instance.master_for(sentinel_master, **master_kwargs)
