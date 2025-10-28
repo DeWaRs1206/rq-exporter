@@ -15,6 +15,13 @@ Usage:
     $ # Set Redis URL
     $ python -m rq_exporter --redis-url redis://:123456@redis_host:6379/0
 
+    $ # Enable SSL for Redis
+    $ python -m rq_exporter --redis-ssl --redis-ssl-ca-certs /path/to/ca.crt
+
+    $ # Enable SSL for Sentinel with authentication
+    $ python -m rq_exporter --sentinel-host 127.0.0.1 --sentinel-ssl \
+        --sentinel-pass secret --redis-ssl
+
 """
 
 import sys
@@ -156,6 +163,127 @@ def parse_args():
         help = f'Redis server password file path (Default: {config.DEFAULT_REDIS_PASS_FILE})'
     )
 
+    # Redis SSL arguments
+    parser.add_argument(
+        '--redis-ssl',
+        dest='redis_ssl',
+        action='store_true',
+        default=config.REDIS_SSL,
+        help=f'Enable SSL/TLS for Redis connection (Default: {config.DEFAULT_REDIS_SSL})'
+    )
+
+    parser.add_argument(
+        '--redis-ssl-cert-reqs',
+        dest='redis_ssl_cert_reqs',
+        type=str,
+        default=config.REDIS_SSL_CERT_REQS,
+        choices=['none', 'optional', 'required'],
+        metavar='none|optional|required',
+        required=False,
+        help=f'SSL certificate verification mode for Redis (Default: {config.DEFAULT_REDIS_SSL_CERT_REQS})'
+    )
+
+    parser.add_argument(
+        '--redis-ssl-ca-certs',
+        dest='redis_ssl_ca_certs',
+        type=str,
+        default=config.REDIS_SSL_CA_CERTS,
+        metavar='FILE_PATH',
+        required=False,
+        help=f'Path to CA certificate file for Redis SSL (Default: {config.DEFAULT_REDIS_SSL_CA_CERTS})'
+    )
+
+    parser.add_argument(
+        '--redis-ssl-certfile',
+        dest='redis_ssl_certfile',
+        type=str,
+        default=config.REDIS_SSL_CERTFILE,
+        metavar='FILE_PATH',
+        required=False,
+        help=f'Path to client certificate file for Redis SSL (Default: {config.DEFAULT_REDIS_SSL_CERTFILE})'
+    )
+
+    parser.add_argument(
+        '--redis-ssl-keyfile',
+        dest='redis_ssl_keyfile',
+        type=str,
+        default=config.REDIS_SSL_KEYFILE,
+        metavar='FILE_PATH',
+        required=False,
+        help=f'Path to client key file for Redis SSL (Default: {config.DEFAULT_REDIS_SSL_KEYFILE})'
+    )
+
+    # Sentinel SSL arguments
+    parser.add_argument(
+        '--sentinel-ssl',
+        dest='sentinel_ssl',
+        action='store_true',
+        default=config.SENTINEL_SSL,
+        help=f'Enable SSL/TLS for Sentinel connection (Default: {config.DEFAULT_SENTINEL_SSL})'
+    )
+
+    parser.add_argument(
+        '--sentinel-ssl-cert-reqs',
+        dest='sentinel_ssl_cert_reqs',
+        type=str,
+        default=config.SENTINEL_SSL_CERT_REQS,
+        choices=['none', 'optional', 'required'],
+        metavar='none|optional|required',
+        required=False,
+        help=f'SSL certificate verification mode for Sentinel (Default: {config.DEFAULT_SENTINEL_SSL_CERT_REQS})'
+    )
+
+    parser.add_argument(
+        '--sentinel-ssl-ca-certs',
+        dest='sentinel_ssl_ca_certs',
+        type=str,
+        default=config.SENTINEL_SSL_CA_CERTS,
+        metavar='FILE_PATH',
+        required=False,
+        help=f'Path to CA certificate file for Sentinel SSL (Default: {config.DEFAULT_SENTINEL_SSL_CA_CERTS})'
+    )
+
+    parser.add_argument(
+        '--sentinel-ssl-certfile',
+        dest='sentinel_ssl_certfile',
+        type=str,
+        default=config.SENTINEL_SSL_CERTFILE,
+        metavar='FILE_PATH',
+        required=False,
+        help=f'Path to client certificate file for Sentinel SSL (Default: {config.DEFAULT_SENTINEL_SSL_CERTFILE})'
+    )
+
+    parser.add_argument(
+        '--sentinel-ssl-keyfile',
+        dest='sentinel_ssl_keyfile',
+        type=str,
+        default=config.SENTINEL_SSL_KEYFILE,
+        metavar='FILE_PATH',
+        required=False,
+        help=f'Path to client key file for Sentinel SSL (Default: {config.DEFAULT_SENTINEL_SSL_KEYFILE})'
+    )
+
+    # Sentinel authentication
+    parser.add_argument(
+        '--sentinel-pass',
+        dest='sentinel_pass',
+        type=str,
+        default=config.SENTINEL_PASSWORD,
+        metavar='PASSWORD',
+        required=False,
+        help=f'Sentinel authentication password (Default: {config.DEFAULT_SENTINEL_PASSWORD})'
+    )
+
+    parser.add_argument(
+        '--sentinel-pass-file',
+        dest='sentinel_pass_file',
+        type=str,
+        default=config.SENTINEL_PASSWORD_FILE,
+        metavar='FILE_PATH',
+        required=False,
+        help=f'Sentinel password file path (Default: {config.DEFAULT_SENTINEL_PASSWORD_FILE})'
+    )
+
     parser.add_argument(
         '--worker-class',
         dest = 'worker_class',
@@ -231,6 +359,18 @@ def main():
             sentinel_master=args.sentinel_master,
             password=args.redis_pass,
             password_file=args.redis_pass_file,
+            ssl_enabled=args.redis_ssl,
+            ssl_cert_reqs=args.redis_ssl_cert_reqs,
+            ssl_ca_certs=args.redis_ssl_ca_certs,
+            ssl_certfile=args.redis_ssl_certfile,
+            ssl_keyfile=args.redis_ssl_keyfile,
+            sentinel_ssl_enabled=args.sentinel_ssl,
+            sentinel_ssl_cert_reqs=args.sentinel_ssl_cert_reqs,
+            sentinel_ssl_ca_certs=args.sentinel_ssl_ca_certs,
+            sentinel_ssl_certfile=args.sentinel_ssl_certfile,
+            sentinel_ssl_keyfile=args.sentinel_ssl_keyfile,
+            sentinel_password=args.sentinel_pass,
+            sentinel_password_file=args.sentinel_pass_file,
         )
 
         worker_class = import_attribute(args.worker_class)
@@ -244,6 +384,9 @@ def main():
         sys.exit(1)
     except (ImportError, AttributeError) as exc:
         logger.exception('Incorrect RQ class location')
+        sys.exit(1)
+    except (ValueError, FileNotFoundError) as exc:
+        logger.exception('Invalid SSL configuration')
         sys.exit(1)
 
     # Start the WSGI server

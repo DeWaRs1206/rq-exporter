@@ -11,7 +11,13 @@ from rq.job import JobStatus
 
 def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
                          sentinel_port='26379', sentinel_master=None,
-                         password=None, password_file=None, url=None):
+                         password=None, password_file=None, url=None,
+                         use_ssl=False, ssl_cert_reqs='required',
+                         ssl_ca_certs=None, ssl_certfile=None, ssl_keyfile=None,
+                         sentinel_use_ssl=False, sentinel_ssl_cert_reqs='required',
+                         sentinel_ssl_ca_certs=None, sentinel_ssl_certfile=None,
+                         sentinel_ssl_keyfile=None, sentinel_password=None,
+                         sentinel_password_file=None):
     """Get the Redis connection instance.
 
     Note:
@@ -28,6 +34,18 @@ def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
         password (str): Redis password
         password_file (str): Redis password file path
         url (str): Full Redis connection URL
+        use_ssl (bool): Use SSL/TLS for Redis connection
+        ssl_cert_reqs (str): SSL certificate requirements ('required', 'optional', 'none')
+        ssl_ca_certs (str): Path to CA certificate file
+        ssl_certfile (str): Path to client certificate file
+        ssl_keyfile (str): Path to client private key file
+        sentinel_use_ssl (bool): Use SSL/TLS for Sentinel connection
+        sentinel_ssl_cert_reqs (str): SSL certificate requirements for Sentinel
+        sentinel_ssl_ca_certs (str): Path to CA certificate file for Sentinel
+        sentinel_ssl_certfile (str): Path to client certificate file for Sentinel
+        sentinel_ssl_keyfile (str): Path to client private key file for Sentinel
+        sentinel_password (str): Sentinel password (can be different from Redis password)
+        sentinel_password_file (str): Sentinel password file path
 
     Returns:
         redis.Redis: Redis connection instance.
@@ -44,7 +62,34 @@ def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
         with open(password_file, 'r') as f:
             password = f.read().strip()
 
+    # Use sentinel password file if provided
+    if sentinel_password_file:
+        with open(sentinel_password_file, 'r') as f:
+            sentinel_password = f.read().strip()
+    # If no specific sentinel password, use Redis password
+    elif sentinel_password is None:
+        sentinel_password = password
+
+    # Prepare SSL parameters for Redis
+    ssl_params = {}
+    if use_ssl:
+        # Map string cert_reqs to ssl constants
+        cert_reqs_map = {
+            'none': ssl.CERT_NONE,
+            'optional': ssl.CERT_OPTIONAL,
+            'required': ssl.CERT_REQUIRED
+        }
+        ssl_params['ssl'] = True
+        ssl_params['ssl_cert_reqs'] = cert_reqs_map.get(ssl_cert_reqs.lower(), ssl.CERT_REQUIRED)
+        if ssl_ca_certs:
+            ssl_params['ssl_ca_certs'] = ssl_ca_certs
+        if ssl_certfile:
+            ssl_params['ssl_certfile'] = ssl_certfile
+        if ssl_keyfile:
+            ssl_params['ssl_keyfile'] = ssl_keyfile
+
     if sentinel:
+        # Parse sentinel addresses
         addr_list = [
             (
                 url.split(':')[0],
@@ -53,12 +98,43 @@ def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
             for url in sentinel.split(",")
         ]
 
-        return Sentinel(
-            addr_list,
-            sentinel_kwargs={'password': password, 'socket_timeout': 1}
-        ).master_for(sentinel_master, password=password, db=db, socket_timeout=1)
+        # Prepare SSL parameters for Sentinel
+        sentinel_kwargs = {
+            'password': sentinel_password,
+            'socket_timeout': 1
+        }
+        
+        if sentinel_use_ssl:
+            cert_reqs_map = {
+                'none': ssl.CERT_NONE,
+                'optional': ssl.CERT_OPTIONAL,
+                'required': ssl.CERT_REQUIRED
+            }
+            sentinel_kwargs['ssl'] = True
+            sentinel_kwargs['ssl_cert_reqs'] = cert_reqs_map.get(
+                sentinel_ssl_cert_reqs.lower(), ssl.CERT_REQUIRED
+            )
+            if sentinel_ssl_ca_certs:
+                sentinel_kwargs['ssl_ca_certs'] = sentinel_ssl_ca_certs
+            if sentinel_ssl_certfile:
+                sentinel_kwargs['ssl_certfile'] = sentinel_ssl_certfile
+            if sentinel_ssl_keyfile:
+                sentinel_kwargs['ssl_keyfile'] = sentinel_ssl_keyfile
 
-    return Redis(host=host, port=port, db=db, password=password)
+        # Create Sentinel instance
+        sentinel_instance = Sentinel(addr_list, sentinel_kwargs=sentinel_kwargs)
+        
+        # Prepare master connection parameters
+        master_kwargs = {
+            'password': password,
+            'db': db,
+            'socket_timeout': 1
+        }
+        master_kwargs.update(ssl_params)
+        
+        return sentinel_instance.master_for(sentinel_master, **master_kwargs)
+
+    return Redis(host=host, port=port, db=db, password=password, **ssl_params)
 
 
 def get_workers_stats(connection, worker_class=None):
