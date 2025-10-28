@@ -377,7 +377,7 @@ def main():
             sentinel=args.sentinel_host,
             sentinel_port=args.sentinel_port,
             sentinel_master=args.sentinel_master,
-            username=args.redis_username
+            user_name=args.redis_username,
             password=args.redis_pass,
             password_file=args.redis_pass_file,
             use_ssl=args.redis_ssl,
