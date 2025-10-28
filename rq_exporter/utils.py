@@ -3,6 +3,7 @@ RQ exporter utility functions.
 
 """
 
+import ssl
 from redis import Redis
 from redis.sentinel import Sentinel
 from rq import Queue, Worker
@@ -16,7 +17,7 @@ def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
                          ssl_ca_certs=None, ssl_certfile=None, ssl_keyfile=None,
                          sentinel_use_ssl=False, sentinel_ssl_cert_reqs='required',
                          sentinel_ssl_ca_certs=None, sentinel_ssl_certfile=None,
-                         sentinel_ssl_keyfile=None, sentinel_password=None,
+                         sentinel_ssl_keyfile=None, sentinel_user=None, sentinel_password=None,
                          sentinel_password_file=None):
     """Get the Redis connection instance.
 

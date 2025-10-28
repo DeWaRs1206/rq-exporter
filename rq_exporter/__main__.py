@@ -275,6 +275,16 @@ def parse_args():
     )
 
     parser.add_argument(
+        '--sentinel-user',
+        dest='sentinel_user',
+        type=str,
+        default=config.SENTINEL_USER,
+        metavar='USER',
+        required=False,
+        help=f'Sentinel authentication user (Default: {config.DEFAULT_SENTINEL_USER})'
+    )
+
+    parser.add_argument(
         '--sentinel-pass-file',
         dest='sentinel_pass_file',
         type=str,
@@ -369,6 +379,7 @@ def main():
             sentinel_ssl_ca_certs=args.sentinel_ssl_ca_certs,
             sentinel_ssl_certfile=args.sentinel_ssl_certfile,
             sentinel_ssl_keyfile=args.sentinel_ssl_keyfile,
+            sentinel_user=args.sentinel_user,
             sentinel_password=args.sentinel_pass,
             sentinel_password_file=args.sentinel_pass_file,
         )
