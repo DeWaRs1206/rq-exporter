@@ -140,7 +140,7 @@ def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
         
         return sentinel_instance.master_for(sentinel_master, **master_kwargs)
 
-    return Redis(host=host, port=port, db=db, password=password, **ssl_params)
+    return Redis(host=host, port=port, db=db, username=user_name, password=password, **ssl_params)
 
 
 def get_workers_stats(connection, worker_class=None):
