@@ -8,6 +8,7 @@ from redis import Redis
 from redis.sentinel import Sentinel
 from rq import Queue, Worker
 from rq.job import JobStatus
+from collections import defaultdict
 
 
 def get_redis_connection(host='localhost', port='6379', db='0', sentinel=None,
@@ -224,3 +225,53 @@ def get_jobs_by_queue(connection, queue_class=None):
     return {
         q.name: get_queue_jobs(connection, q.name, queue_class) for q in queues
     }
+
+
+def get_worker_status_by_queue(connection):
+    """
+    Return the number of busy and idle RQ workers per queue.
+
+    This function inspects all workers connected to a given Redis instance
+    and aggregates their state by queue. Each worker may listen to multiple
+    queues, and will be counted once for each queue it is subscribed to.
+
+    Worker states are normalized so that any state other than "busy"
+    (including "idle", "suspended", or unknown values) is treated as "idle".
+
+    Args:
+        connection (redis.Redis):
+            Redis connection used to fetch worker information.
+        worker_class (Iterable[rq.Worker], optional):
+            Iterable of RQ Worker objects. If not provided, the function will
+            retrieve workers using `Worker.all(connection=connection)`.
+
+    Returns:
+        dict:
+            A dictionary keyed by queue name, where each value is a dictionary
+            containing counts for busy and idle workers. Example:
+
+            {
+                "default": {"busy": 2, "idle": 5},
+                "low": {"busy": 0, "idle": 3},
+                "email": {"busy": 1, "idle": 0}
+            }
+
+    Notes:
+        - A worker subscribed to multiple queues will be counted for each queue.
+        - Queues with no workers will not appear in the output.
+    """
+    results = defaultdict(lambda: {"busy": 0, "idle": 0})
+    worker_class = Worker.all(connection=connection)
+
+    for w in worker_class:
+        state = (w.get_state() or "").lower()
+
+        # Treat everything that isn't busy as idle
+        if state != "busy":
+            state = "idle"
+
+        for q in w.queue_names():
+            results[q][state] += 1
+
+    # Convert defaultdict → dict for cleaner output
+    return {q: {"busy": v["busy"], "idle": v["idle"]} for q, v in results.items()}

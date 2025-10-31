@@ -8,7 +8,7 @@ import logging
 from prometheus_client import Summary
 from prometheus_client.core import GaugeMetricFamily, CounterMetricFamily
 
-from .utils import get_workers_stats, get_jobs_by_queue
+from .utils import get_workers_stats, get_jobs_by_queue, get_worker_status_by_queue
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +90,23 @@ class RQCollector(object):
             yield rq_workers_success
             yield rq_workers_failed
             yield rq_workers_working_time
+
+            # ---- NEW: per-queue worker counts (busy/idle/total) ----
+            rq_workers_by_queue = GaugeMetricFamily(
+                "rq_workers_by_queue",
+                "RQ worker counts per queue and state",
+                labels=["queue", "state"],
+            )
+
+            # Expected shape: { "default": {"busy": 2, "idle": 5, "total": 7}, ... }
+            per_queue_counts = get_worker_status_by_queue(self.connection)
+
+            for queue_name, counts in per_queue_counts.items():
+                for state, value in counts.items():
+                    # state will typically be "busy", "idle", and "total"
+                    rq_workers_by_queue.add_metric([queue_name, state], float(value))
+
+            yield rq_workers_by_queue
 
             for (queue_name, jobs) in get_jobs_by_queue(self.connection, self.queue_class).items():
                 for (status, count) in jobs.items():

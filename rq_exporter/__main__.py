@@ -412,9 +412,9 @@ def main():
         sys.exit(1)
 
     # Start the WSGI server
-    start_wsgi_server(args.port, args.host)
+    start_wsgi_server(args.port, args.redis_host)
 
-    logger.info(f'Serving the application on {args.host}:{args.port}')
+    logger.info(f'Serving the application on {args.redis_host}:{args.port}')
 
     while True:
         time.sleep(1)
